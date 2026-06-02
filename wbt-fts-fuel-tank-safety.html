@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuel Tank Safety – WBT Prototyp</title>
+<style>
+:root {
+  --navy: #1a2744;
+  --blue: #003e82;
+  --yellow: #f9ba00;
+  --light: #f0f3f8;
+  --white: #ffffff;
+  --text: #1a1a2e;
+  --muted: #5a6478;
+  --success: #1b6e3a;
+  --success-bg: #e8f5ee;
+  --danger: #b71c1c;
+  --danger-bg: #fdecea;
+  --warning-bg: #fff8e1;
+  --radius: 10px;
+  --shadow: 0 2px 16px rgba(0,0,0,0.10);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--light); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+#app { max-width: 860px; margin: 0 auto; width: 100%; flex: 1; display: flex; flex-direction: column; padding: 0 16px 40px; }
+
+/* HEADER */
+header { background: var(--navy); color: var(--white); padding: 14px 20px 0; border-radius: 0 0 14px 14px; margin-bottom: 20px; position: sticky; top: 0; z-index: 10; box-shadow: var(--shadow); }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.logo-block { display: flex; align-items: center; gap: 10px; }
+.logo-mark { width: 36px; height: 36px; background: var(--yellow); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--navy); font-size: 14px; letter-spacing: -1px; }
+.course-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: rgba(255,255,255,0.6); }
+.course-title { font-size: 15px; font-weight: 600; line-height: 1.2; }
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.lang-btn { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); color: var(--white); font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 20px; cursor: pointer; transition: background .2s; }
+.lang-btn:hover { background: rgba(255,255,255,0.22); }
+.phase-badge { background: var(--yellow); color: var(--navy); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 12px; }
+.progress-row { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; }
+.progress-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--yellow); border-radius: 2px; transition: width .4s ease; }
+.progress-label { font-size: 11px; color: rgba(255,255,255,0.55); white-space: nowrap; }
+
+/* SCREEN */
+.screen { animation: fadeIn .3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* CARDS */
+.card { background: var(--white); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); margin-bottom: 16px; }
+.card-hero { background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%); color: var(--white); }
+.card-hero .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--yellow); font-weight: 700; margin-bottom: 8px; }
+.card-hero h1 { font-size: clamp(22px, 4vw, 32px); font-weight: 800; line-height: 1.2; margin-bottom: 14px; }
+.card-hero p { font-size: 15px; line-height: 1.7; color: rgba(255,255,255,0.85); }
+.stat-row { display: flex; gap: 20px; margin-top: 22px; flex-wrap: wrap; }
+.stat { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; padding: 12px 16px; }
+.stat-number { font-size: 28px; font-weight: 900; color: var(--yellow); }
+.stat-label { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 2px; }
+
+h2 { font-size: 20px; font-weight: 700; margin-bottom: 12px; color: var(--navy); }
+h3 { font-size: 16px; font-weight: 600; margin-bottom: 8px; color: var(--navy); }
+p { font-size: 15px; line-height: 1.7; color: #333; margin-bottom: 10px; }
+p:last-child { margin-bottom: 0; }
+
+/* TAGS */
+.tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 10px; margin-right: 6px; margin-bottom: 4px; }
+.tag-blue { background: #e3ecf7; color: var(--blue); }
+.tag-yellow { background: #fff3cd; color: #7a5400; }
+.tag-red { background: #fdecea; color: #b71c1c; }
+
+/* OBJECTIVES */
+.obj-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.obj-list li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: var(--light); border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.obj-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+/* GRID */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* FIRE TRIANGLE SVG WRAPPER */
+.triangle-section { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.triangle-svg-wrap { flex-shrink: 0; }
+.triangle-details { flex: 1; min-width: 200px; }
+.triangle-item { padding: 10px 14px; border-left: 3px solid var(--yellow); border-radius: 0 6px 6px 0; background: var(--light); margin-bottom: 10px; }
+.triangle-item strong { display: block; font-size: 13px; color: var(--navy); margin-bottom: 3px; }
+.triangle-item span { font-size: 13px; color: #555; line-height: 1.5; }
+
+/* TIMELINE */
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: var(--blue); opacity: .2; }
+.tl-item { position: relative; margin-bottom: 20px; }
+.tl-dot { position: absolute; left: -22px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--blue); border: 2px solid var(--white); box-shadow: 0 0 0 2px var(--blue); }
+.tl-year { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px; }
+.tl-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+.tl-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* DEFINITION CARDS */
+.def-card { border: 1px solid #dce4f0; border-radius: 8px; overflow: hidden; }
+.def-header { background: var(--navy); color: var(--white); padding: 10px 16px; }
+.def-header .abbr { font-size: 20px; font-weight: 900; color: var(--yellow); }
+.def-header .full { font-size: 12px; color: rgba(255,255,255,0.7); }
+.def-body { padding: 14px 16px; font-size: 14px; line-height: 1.6; color: #444; }
+.def-example { background: var(--warning-bg); border-top: 1px solid #ffe082; padding: 10px 16px; font-size: 13px; color: #6d5100; }
+.def-example strong { display: block; margin-bottom: 2px; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+
+/* SCENARIO */
+.scenario-box { background: linear-gradient(135deg, #1a2744 0%, #163060 100%); color: var(--white); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; }
+.scenario-box .situation-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--yellow); font-weight: 700; margin-bottom: 10px; }
+.scenario-box p { color: rgba(255,255,255,0.9); font-size: 15px; line-height: 1.7; margin-bottom: 0; }
+.scenario-options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.scenario-option { background: var(--white); border: 2px solid #dce4f0; border-radius: 8px; padding: 14px 18px; cursor: pointer; transition: all .2s; display: flex; align-items: flex-start; gap: 12px; }
+.scenario-option:hover { border-color: var(--blue); background: #f0f5ff; }
+.scenario-option.selected-correct { border-color: var(--success); background: var(--success-bg); }
+.scenario-option.selected-wrong { border-color: var(--danger); background: var(--danger-bg); }
+.scenario-option.dimmed { opacity: .4; pointer-events: none; }
+.opt-letter { width: 28px; height: 28px; border-radius: 50%; background: var(--light); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; color: var(--navy); }
+.opt-text { font-size: 14px; line-height: 1.5; padding-top: 4px; color: var(--text); }
+.feedback-box { padding: 16px 18px; border-radius: 8px; font-size: 14px; line-height: 1.6; display: none; }
+.feedback-box.show { display: block; }
+.feedback-box.correct { background: var(--success-bg); border-left: 4px solid var(--success); }
+.feedback-box.wrong { background: var(--danger-bg); border-left: 4px solid var(--danger); }
+.feedback-box strong { display: block; margin-bottom: 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; }
+.feedback-box.correct strong { color: var(--success); }
+.feedback-box.wrong strong { color: var(--danger); }
+.sub-scenario { display: none; }
+.sub-scenario.show { display: block; }
+
+/* PROCESS STEPS */
+.steps { display: flex; flex-direction: column; gap: 0; }
+.step { display: flex; gap: 16px; padding: 14px 0; border-bottom: 1px solid #edf0f7; }
+.step:last-child { border-bottom: none; }
+.step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: var(--white); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0; }
+.step-content strong { font-size: 14px; display: block; margin-bottom: 3px; }
+.step-content span { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* ALERT BOX */
+.alert { padding: 14px 16px; border-radius: 8px; font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+.alert-danger { background: var(--danger-bg); border-left: 4px solid var(--danger); }
+.alert-warning { background: var(--warning-bg); border-left: 4px solid var(--yellow); }
+.alert-info { background: #e3ecf7; border-left: 4px solid var(--blue); }
+.alert strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 4px; }
+.alert-danger strong { color: var(--danger); }
+.alert-warning strong { color: #7a5400; }
+.alert-info strong { color: var(--blue); }
+
+/* QUIZ */
+.quiz-question { background: var(--white); border-radius: var(--radius); padding: 22px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.q-number { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.q-text { font-size: 15px; font-weight: 600; margin-bottom: 16px; line-height: 1.5; }
+.q-options { display: flex; flex-direction: column; gap: 8px; }
+.q-option { border: 2px solid #dce4f0; border-radius: 7px; padding: 11px 14px; cursor: pointer; transition: all .15s; display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; background: var(--white); }
+.q-option:hover:not(.locked) { border-color: var(--blue); background: #f0f5ff; }
+.q-option.correct { border-color: var(--success); background: var(--success-bg); color: #1b3a2a; }
+.q-option.wrong { border-color: var(--danger); background: var(--danger-bg); color: #5c1010; }
+.q-option.locked { pointer-events: none; }
+.q-option .marker { font-weight: 700; width: 22px; flex-shrink: 0; }
+.q-feedback { margin-top: 10px; font-size: 13px; padding: 10px 14px; border-radius: 6px; display: none; }
+.q-feedback.show { display: block; }
+.q-feedback.f-correct { background: var(--success-bg); color: #1b4a2a; }
+.q-feedback.f-wrong { background: var(--danger-bg); color: #5c1010; }
+
+/* SUMMARY */
+.summary-score { text-align: center; padding: 28px 20px; }
+.score-ring { width: 110px; height: 110px; border-radius: 50%; border: 8px solid var(--light); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; flex-direction: column; position: relative; }
+.score-ring.pass { border-color: var(--success); }
+.score-ring.fail { border-color: var(--danger); }
+.score-number { font-size: 30px; font-weight: 900; }
+.score-ring.pass .score-number { color: var(--success); }
+.score-ring.fail .score-number { color: var(--danger); }
+.score-label { font-size: 11px; color: var(--muted); }
+.score-verdict { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+.takeaway-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 16px; text-align: left; }
+.takeaway-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; padding: 10px 12px; background: var(--light); border-radius: 7px; line-height: 1.5; }
+.next-steps { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+.next-card { flex: 1; min-width: 200px; border: 2px solid #dce4f0; border-radius: 8px; padding: 14px 16px; text-align: center; }
+.next-card .icon { font-size: 26px; margin-bottom: 6px; }
+.next-card strong { display: block; font-size: 13px; margin-bottom: 4px; }
+.next-card span { font-size: 12px; color: var(--muted); }
+
+/* NAV */
+#nav { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.nav-btn { padding: 11px 22px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; border: none; }
+.btn-back { background: var(--white); color: var(--navy); border: 2px solid #dce4f0; }
+.btn-back:hover { border-color: var(--blue); }
+.btn-next { background: var(--blue); color: var(--white); }
+.btn-next:hover { background: var(--navy); }
+.btn-next:disabled { background: #bfc8d6; cursor: not-allowed; }
+.btn-restart { background: var(--yellow); color: var(--navy); }
+.screen-counter { font-size: 13px; color: var(--muted); }
+
+hr { border: none; border-top: 1px solid #e8ecf2; margin: 16px 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <div class="logo-block">
+        <div class="logo-mark">LHT</div>
+        <div>
+          <div class="course-label" id="hdr-label">Pflichtschulung · Part-145</div>
+          <div class="course-title" id="hdr-title">Fuel Tank Safety</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="phase-badge" id="hdr-phase">Phase 1 + 2</span>
+        <button class="lang-btn" onclick="toggleLang()" id="lang-btn">EN</button>
+      </div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:11%"></div></div>
+      <div class="progress-label" id="prog-label">1 / 9</div>
+    </div>
+  </header>
+
+  <main id="screen-container"></main>
+
+  <div id="nav">
+    <button class="nav-btn btn-back" id="btn-back" onclick="navigate(-1)">← <span id="btn-back-label">Zurück</span></button>
+    <span class="screen-counter" id="screen-counter">Modul 1 von 9</span>
+    <button class="nav-btn btn-next" id="btn-next" onclick="navigate(1)"><span id="btn-next-label">Weiter</span> →</button>
+  </div>
+</div>
+
+<script>
+let lang = 'de';
+let cur = 0;
+let scenarioChosen = null;
+let quizState = {};
+
+const T = {
+  de: {
+    hdrLabel: 'Pflichtschulung · Part-145',
+    hdrTitle: 'Fuel Tank Safety',
+    phase: 'Phase 1 + 2',
+    back: 'Zurück',
+    next: 'Weiter',
+    restart: 'Neu starten',
+    screenOf: (a, b) => `Modul ${a} von ${b}`,
+    langSwitch: 'EN',
+    progLabel: (a, b) => `${a} / ${b}`,
+  },
+  en: {
+    hdrLabel: 'Mandatory Training · Part-145',
+    hdrTitle: 'Fuel Tank Safety',
+    phase: 'Phase 1 + 2',
+    back: 'Back',
+    next: 'Next',
+    restart: 'Restart',
+    screenOf: (a, b) => `Module ${a} of ${b}`,
+    langSwitch: 'DE',
+    progLabel: (a, b) => `${a} / ${b}`,
+  }
+};
+
+const SCREENS = [
+  // 0 – HOOK
+  s => `
+    <div class="screen">
+      <div class="card card-hero">
+        <div class="kicker">${s.hookKicker}</div>
+        <h1>${s.hookH1}</h1>
+        <p>${s.hookP1}</p>
+        <p style="margin-top:10px">${s.hookP2}</p>
+        <div class="stat-row">
+          <div class="stat"><div class="stat-number">230</div><div class="stat-label">${s.hookStat1}</div></div>
+          <div class="stat"><div class="stat-number">1996</div><div class="stat-label">${s.hookStat2}</div></div>
+          <div class="stat"><div class="stat-number">18</div><div class="stat-label">${s.hookStat3}</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <p style="font-size:14px;color:var(--muted);font-style:italic">${s.hookFootnote}</p>
+      </div>
+    </div>`,
+
+  // 1 – LERNZIELE
+  s => `
+    <div class="screen">
+      <div class="card">
+        <div style="margin-bottom:6px"><span class="tag tag-blue">${s.obj_tagPhase1}</span><span class="tag tag-yellow">${s.obj_tagPhase2}</span></div>
+        <h2>${s.obj_h2}</h2>
+        <p>${s.obj_intro}</p>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--blue);padding:8px 0 4px">${s.obj_phase1Label}</div>
+        <ul class="obj-list" style="margin-bottom:12px">
+          ${s.obj_items.filter(i=>i.phase===1).map(i => `<li><span class="obj-icon">${i.icon}</span><div>${i.text}</div></li>`).join('')}
+        </ul>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--navy);padding:8px 0 4px">${s.obj_phase2Label}</div>
+        <ul class="obj-list">
+          ${s.obj_items.filter(i=>i.phase===2).map(i => `<li><span class="obj-icon">${i.icon}</span><div>${i.text}</div></li>`).join('')}
+        </ul>
+      </div>
+      <div class="card" style="background:var(--warning-bg);border:1px solid #ffe082">
+        <h3>${s.obj_whoH}</h3>
+        <div class="grid-2" style="margin-top:10px">
+          <div><strong style="font-size:13px;color:var(--navy)">${s.obj_p1H}</strong><p style="font-size:13px;color:#555;margin-top:4px">${s.obj_p1T}</p></div>
+          <div><strong style="font-size:13px;color:var(--navy)">${s.obj_p2H}</strong><p style="font-size:13px;color:#555;margin-top:4px">${s.obj_p2T}</p></div>
+        </div>
+      </div>
+    </div>`,
+
+  // 2 – FEUERDREIECK
+  s => `
+    <div class="screen">
+      <div class="card">
+        <h2>${s.fire_h2}</h2>
+        <p>${s.fire_intro}</p>
+        <div class="triangle-section" style="margin-top:18px">
+          <div class="triangle-svg-wrap">
+            <svg width="170" height="150" viewBox="0 0 170 150">
+              <defs>
+                <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              </defs>
+              <polygon points="85,10 168,140 2,140" fill="none" stroke="#f9ba00" stroke-width="3" stroke-linejoin="round"/>
+              <polygon points="85,10 168,140 2,140" fill="rgba(249,186,0,0.06)"/>
+              <text x="85" y="6" text-anchor="middle" font-size="11" font-weight="700" fill="#f9ba00">${s.fire_top}</text>
+              <text x="85" y="18" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.6)">${s.fire_topSub}</text>
+              <text x="0" y="158" font-size="11" font-weight="700" fill="#f9ba00">${s.fire_left}</text>
+              <text x="130" y="158" font-size="11" font-weight="700" fill="#f9ba00">${s.fire_right}</text>
+              <circle cx="85" cy="90" r="18" fill="rgba(249,186,0,0.15)" stroke="#f9ba00" stroke-width="1.5"/>
+              <text x="85" y="94" text-anchor="middle" font-size="9" fill="#f9ba00" font-weight="600">${s.fire_center}</text>
+              <line x1="85" y1="10" x2="85" y2="72" stroke="rgba(249,186,0,0.3)" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="168" y1="140" x2="103" y2="100" stroke="rgba(249,186,0,0.3)" stroke-width="1" stroke-dasharray="3,3"/>
+              <line x1="2" y1="140" x2="67" y2="100" stroke="rgba(249,186,0,0.3)" stroke-width="1" stroke-dasharray="3,3"/>
+            </svg>
+            <div style="background:var(--navy);border-radius:8px;padding:10px 14px;margin-top:4px">
+              <svg width="140" height="32" viewBox="0 0 140 32">
+                <rect width="140" height="32" rx="4" fill="none"/>
+                <text x="70" y="14" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.5)">${s.fire_cwt1}</text>
+                <text x="70" y="26" text-anchor="middle" font-size="9" fill="#f9ba00" font-weight="600">${s.fire_cwt2}</text>
+              </svg>
+            </div>
+          </div>
+          <div class="triangle-details">
+            ${s.fire_items.map(i => `<div class="triangle-item"><strong>${i.h}</strong><span>${i.t}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <div class="card" style="background:var(--light)">
+        <h3>${s.fire_lelH}</h3>
+        <p style="font-size:14px">${s.fire_lelT}</p>
+        <div class="alert alert-danger" style="margin-top:12px;margin-bottom:0"><strong>${s.fire_lelAlert_h}</strong>${s.fire_lelAlert_t}</div>
+      </div>
+    </div>`,
+
+  // 3 – REGULATORIK
+  s => `
+    <div class="screen">
+      <div class="card">
+        <h2>${s.reg_h2}</h2>
+        <p>${s.reg_intro}</p>
+        <div class="timeline" style="margin-top:20px">
+          ${s.reg_tl.map(i => `
+            <div class="tl-item">
+              <div class="tl-dot"></div>
+              <div class="tl-year">${i.year}</div>
+              <div class="tl-title">${i.title}</div>
+              <div class="tl-desc">${i.desc}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="card" style="background:var(--light)">
+        <h3>${s.reg_trainH}</h3>
+        <p style="font-size:14px">${s.reg_trainT}</p>
+      </div>
+    </div>`,
+
+  // 4 – ALI & CDCCL
+  s => `
+    <div class="screen">
+      <div class="card">
+        <h2>${s.ali_h2}</h2>
+        <p>${s.ali_intro}</p>
+        <div class="grid-2" style="margin-top:16px">
+          <div class="def-card">
+            <div class="def-header"><div class="abbr">ALI</div><div class="full">${s.ali_full}</div></div>
+            <div class="def-body">${s.ali_body}</div>
+            <div class="def-example"><strong>${s.ali_exH}</strong>${s.ali_ex}</div>
+          </div>
+          <div class="def-card">
+            <div class="def-header"><div class="abbr">CDCCL</div><div class="full">${s.cdccl_full}</div></div>
+            <div class="def-body">${s.cdccl_body}</div>
+            <div class="def-example"><strong>${s.cdccl_exH}</strong>${s.cdccl_ex}</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>${s.ali_practiceH}</h3>
+        <p style="font-size:14px">${s.ali_practiceT}</p>
+        <div class="alert alert-info" style="margin-top:12px;margin-bottom:0"><strong>${s.ali_ruleH}</strong>${s.ali_ruleT}</div>
+      </div>
+    </div>`,
+
+  // 5 – BRANCHING SCENARIO
+  s => {
+    const chosen = scenarioChosen;
+    return `
+    <div class="screen">
+      <div class="scenario-box">
+        <div class="situation-label">${s.sc_label}</div>
+        <p>${s.sc_situation}</p>
+      </div>
+      <p style="font-size:15px;font-weight:600;margin-bottom:12px">${s.sc_question}</p>
+      <div class="scenario-options" id="sc-opts">
+        ${s.sc_options.map((o, i) => `
+          <div class="scenario-option ${chosen===null?'':chosen===i?(o.correct?'selected-correct':'selected-wrong'):'dimmed'}"
+               onclick="chooseScenario(${i},${o.correct})" id="sc-opt-${i}">
+            <div class="opt-letter">${String.fromCharCode(65+i)}</div>
+            <div class="opt-text">${o.text}</div>
+          </div>`).join('')}
+      </div>
+      ${s.sc_options.map((o, i) => `
+        <div class="feedback-box ${o.correct?'correct':'wrong'} ${chosen===i?'show':''}" id="fb-${i}">
+          <strong>${o.correct ? s.sc_correct : s.sc_wrong}</strong>
+          ${o.feedback}
+        </div>`).join('')}
+      <div class="sub-scenario ${chosen!==null&&!s.sc_options[chosen]?.correct?'show':''}" id="sub-sc">
+        <div class="alert alert-warning" style="margin-top:12px"><strong>${s.sc_whatNow}</strong>${s.sc_correct_action}</div>
+      </div>
+    </div>`;
+  },
+
+  // 6 – SICHERE TANKARBEIT
+  s => `
+    <div class="screen">
+      <div class="card">
+        <h2>${s.tank_h2}</h2>
+        <p>${s.tank_intro}</p>
+        <div class="steps" style="margin-top:16px">
+          ${s.tank_steps.map((st,i) => `
+            <div class="step">
+              <div class="step-num">${i+1}</div>
+              <div class="step-content"><strong>${st.h}</strong><span>${st.t}</span></div>
+            </div>`).join('')}
+        </div>
+      </div>
+      <div class="card">
+        <h3>${s.tank_n2H}</h3>
+        <div class="alert alert-danger"><strong>${s.tank_n2AlertH}</strong>${s.tank_n2AlertT}</div>
+        <p style="font-size:14px;margin-top:10px">${s.tank_n2T}</p>
+      </div>
+      <div class="card" style="background:var(--light)">
+        <h3>${s.tank_docH}</h3>
+        <p style="font-size:14px">${s.tank_docT}</p>
+        <ul class="obj-list" style="margin-top:12px">
+          ${s.tank_doc_items.map(i => `<li><span class="obj-icon">${i.icon}</span><div>${i.text}</div></li>`).join('')}
+        </ul>
+      </div>
+    </div>`,
+
+  // 7 – QUIZ
+  s => {
+    const qs = s.quiz_questions;
+    return `
+    <div class="screen">
+      <div class="card" style="background:var(--navy);color:var(--white);padding:20px 24px;margin-bottom:16px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--yellow);font-weight:700;margin-bottom:6px">${s.quiz_kicker}</div>
+        <h2 style="color:var(--white);margin-bottom:6px">${s.quiz_h2}</h2>
+        <p style="font-size:14px;color:rgba(255,255,255,0.75);margin:0">${s.quiz_sub}</p>
+      </div>
+      ${qs.map((q,qi) => `
+        <div class="quiz-question">
+          <div class="q-number">${s.quiz_qLabel} ${qi+1}</div>
+          <div class="q-text">${q.q}</div>
+          <div class="q-options">
+            ${q.opts.map((o,oi) => `
+              <div class="q-option ${quizState[qi]===undefined?'':quizState[qi]===oi?(oi===q.correct?'correct':'wrong'):(oi===q.correct&&quizState[qi]!==undefined?'correct':'')} ${quizState[qi]!==undefined?'locked':''}"
+                   onclick="answerQuiz(${qi},${oi},${q.correct})">
+                <span class="marker">${String.fromCharCode(65+oi)}</span>
+                <span>${o}</span>
+              </div>`).join('')}
+          </div>
+          <div class="q-feedback ${quizState[qi]!==undefined?'show':''} ${quizState[qi]===q.correct?'f-correct':'f-wrong'}" id="qfb-${qi}">
+            ${quizState[qi]===q.correct ? '✓ ' + q.feedbackOk : '✗ ' + q.feedbackWrong}
+          </div>
+        </div>`).join('')}
+    </div>`;
+  },
+
+  // 8 – SUMMARY
+  s => {
+    const total = s.quiz_questions.length;
+    const correct = s.quiz_questions.filter((q,i) => quizState[i]===q.correct).length;
+    const pct = Math.round(correct/total*100);
+    const pass = pct >= 75;
+    return `
+    <div class="screen">
+      <div class="card">
+        <div class="summary-score">
+          <div class="score-ring ${pass?'pass':'fail'}">
+            <div class="score-number">${pct}%</div>
+            <div class="score-label">${correct}/${total}</div>
+          </div>
+          <div class="score-verdict">${pass ? s.sum_pass : s.sum_fail}</div>
+          <p style="font-size:14px;color:var(--muted)">${pass ? s.sum_passT : s.sum_failT}</p>
+        </div>
+        <hr>
+        <h3>${s.sum_takeH}</h3>
+        <ul class="takeaway-list">
+          ${s.sum_takes.map(t => `<li><span>${t.icon}</span><span>${t.text}</span></li>`).join('')}
+        </ul>
+      </div>
+      <div class="card" style="background:var(--light)">
+        <h3>${s.sum_nextH}</h3>
+        <div class="next-steps">
+          ${s.sum_next.map(n => `<div class="next-card"><div class="icon">${n.icon}</div><strong>${n.h}</strong><span>${n.t}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  }
+];
+
+const CONTENT = {
+  de: {
+    // Screen 0
+    hookKicker: 'Warum dieses Training existiert',
+    hookH1: '230 Tote. Eine nicht erkannte Zündquelle.',
+    hookP1: 'Am 17. Juli 1996 explodierte der Center Wing Tank einer Boeing 747 kurz nach dem Start in New York. Alle 230 Menschen an Bord starben. Die NTSB identifizierte als wahrscheinliche Ursache einen elektrischen Lichtbogen, der über die Kraftstoffmengen-Messkabelanlage in den Tank gelangt war.',
+    hookP2: 'TWA Flight 800 veränderte die Luftfahrtsicherheit grundlegend. Die Regulierungsbehörden FAA und EASA erkannten: Kraftstofftanks waren als System nicht konsequent genug auf Zündquellen analysiert worden. Das Training, das du jetzt absolvierst, ist die direkte Konsequenz dieser Erkenntnis.',
+    hookStat1: 'Todesopfer, TWA 800',
+    hookStat2: 'Jahr des Unfalls',
+    hookStat3: 'Tankexplosionen seit 1959 (FAA)',
+    hookFootnote: 'Quellen: NTSB Aircraft Accident Report AAR-00/03; FAA AC 120-97A; EASA Appendix IV zu AMC5 145.A.30(e)',
+
+    // Screen 1
+    obj_tagPhase1: 'Phase 1 – Awareness',
+    obj_tagPhase2: 'Phase 2 – Detailliert',
+    obj_h2: 'Was du nach diesem Kurs weißt',
+    obj_intro: 'Fuel Tank Safety (FTS) ist seit 2001 regulatorisch verpflichtend für alle Part-145-Betriebe, die an Großflugzeugen (CS-25) arbeiten. Dieses WBT deckt Phase 1 (Awareness) und Phase 2 (Detailliert) ab.',
+    obj_phase1Label: 'Phase 1 – Awareness (Management, QA, Compliance Monitoring)',
+    obj_phase2Label: 'Phase 2 – Detailliert (Certifying Staff, Planer, Ingenieure)',
+    obj_items: [
+      { icon: '🔺', phase: 1, text: 'Das Feuerdreieck: warum leere Tanks gefährlicher sind und wie sich der CWT von anderen Tanks unterscheidet' },
+      { icon: '⚡', phase: 1, text: 'Warum SFAR 88 entstand: Zündquellen-Analyse, TWA 800 als regulatorische Zäsur' },
+      { icon: '📋', phase: 2, text: 'ALI und CDCCL in Arbeitskarten erkennen und korrekt handeln' },
+      { icon: '🛢️', phase: 2, text: 'Sichere Tankarbeit: LEL-Messung, Confined Space, Stickstoffgefahren' },
+      { icon: '📝', phase: 2, text: 'Welche Aufzeichnungspflichten für FTS-relevante Wartung gelten' },
+    ],
+    obj_whoH: 'Wer muss dieses Training absolvieren?',
+    obj_p1H: 'Phase 1 (einmalig)',
+    obj_p1T: 'Management, Compliance Monitoring, Quality – alle, die FTS-relevante Tätigkeiten überwachen oder verantworten.',
+    obj_p2H: 'Phase 2 (alle 24 Monate)',
+    obj_p2T: 'Zertifizierendes Personal, Planer, Ingenieure – alle, die FTS-relevante Wartung planen, ausführen, überwachen oder freigeben.',
+
+    // Screen 2
+    fire_h2: 'Das Feuerdreieck – und warum der CWT besonders gefährlich ist',
+    fire_intro: 'Eine Tankexplosion setzt drei Faktoren gleichzeitig voraus: brennbares Gemisch, Sauerstoff und eine Zündquelle. FTS-Maßnahmen eliminieren mindestens einen davon – in der Praxis vor allem die Zündquelle.',
+    fire_top: 'Zündquelle',
+    fire_topSub: 'ignition source',
+    fire_left: 'Kraftstoff',
+    fire_right: 'Sauerstoff',
+    fire_center: 'Explosion',
+    fire_cwt1: 'Center Wing Tank liegt',
+    fire_cwt2: 'direkt über den AC-Packs (bis 177°C)',
+    fire_items: [
+      { h: 'Brennbares Gemisch (Flammability)', t: 'Kerosindämpfe bilden im Tank ein zündfähiges Gemisch – besonders im leeren CWT, der durch die Klimaanlagen-Packs aufgeheizt wird.' },
+      { h: 'Sauerstoff', t: 'Umgebungsluft in den Entlüftungsöffnungen. Nicht zu eliminieren – daher Fokus auf Zündquellen-Kontrolle und Inertisierung.' },
+      { h: 'Zündquelle', t: 'Elektrische Lichtbögen, korrodierte Steckverbinder, unzureichende Kabelführung, elektrostatische Entladung, FOD im Tank.' },
+    ],
+    fire_lelH: 'Lower Explosive Limit (LEL)',
+    fire_lelT: 'Das LEL gibt an, ab welchem Dampfanteil in der Luft ein Gemisch zündfähig wird. Für Kerosin liegt der LEL-Bereich bei ca. 0,6–4,7 Vol-%. Die Messung des LEL ist Pflicht vor dem Betreten eines Tanks.',
+    fire_lelAlert_h: 'Grenzwert Tankarbeit',
+    fire_lelAlert_t: 'Bei einem LEL-Wert ≥ 10% muss die Arbeit sofort unterbrochen und der Tank evakuiert werden. Messung alle 30 Minuten wiederholen.',
+
+    // Screen 3
+    reg_h2: 'Regulatorischer Rahmen: Von TWA 800 bis Part-145',
+    reg_intro: 'Die FTS-Regulatorik entstand als direkte Reaktion auf TWA 800. Sie ist heute in internationales Luftfahrtrecht eingebettet – mit konkreten Trainings- und Wartungspflichten.',
+    reg_tl: [
+      { year: '1996', title: 'TWA Flight 800', desc: 'Explosion des CWT einer Boeing 747 – 230 Todesopfer. NTSB-Untersuchung dauert 4 Jahre.' },
+      { year: '2000', title: 'JAA INT/POL 25/12 + TGL 47', desc: 'Europäisches Pendant zur US-Initiative – parallel entwickelt. Grundlage für spätere EASA-Umsetzung.' },
+      { year: '2001', title: 'FAA SFAR 88', desc: 'Sondervorschrift: Alle Musterzulassungsinhaber müssen Zündquellen-Analysen durchführen. Einführung der Begriffe ALI und CDCCL.' },
+      { year: '2004+', title: 'CS 25.981 / EASA-Umsetzung', desc: 'Technische Anforderungen an Tankexplosionsschutz in der Musterzulassung. FAR/CS 25.981 als zentrale Zertifizierungsanforderung.' },
+      { year: '2009', title: 'EASA ED Decisions 2009/006/R + 007/R', desc: 'Definieren Phase 1 und Phase 2 als zweistufiges Trainingsschema für Part-145-Organisationen.' },
+      { year: 'Laufend', title: 'EU-VO 1321/2014 Part-145', desc: 'Appendix IV zu AMC5 145.A.30(e): Pflichtinhalte für FTS-Training. Wiederholung alle 24 Monate (Phase 2).' },
+    ],
+    reg_trainH: 'Bestehensgrenze Phase 2',
+    reg_trainT: 'Das AMC schreibt ausdrücklich vor: Abschlussprüfung als Multiple-Choice-Test mit einer Bestehensgrenze von 75 %. Eine akzeptable Kursdauer für Phase 2 sind 8 Stunden.',
+
+    // Screen 4
+    ali_h2: 'ALI und CDCCL: Die zwei zentralen Konzepte',
+    ali_intro: 'Beide Konzepte entstanden aus SFAR 88. Sie sind nicht verhandelbar – ein Übersehen oder Aufschieben kann airworthiness-kritisch sein.',
+    ali_full: 'Airworthiness Limitation Item',
+    ali_body: 'Pflichtinstandhaltungsaufgaben, die vom Musterzulassungsinhaber in den Airworthiness Limitations (ALS) festgelegt sind. Sie sind zwingend ins Wartungsprogramm zu übernehmen und dürfen weder ausgelassen noch verzögert werden.',
+    ali_exH: 'Beispiel',
+    ali_ex: 'Wiederholte Prüfung von Tankpumpen-Steckverbindern auf Korrosion und Kontakt – Intervall und Methode durch den OEM vorgegeben.',
+    cdccl_full: 'Critical Design Configuration Control Limitation',
+    cdccl_body: 'Designmerkmale, deren Veränderung das FTS-Sicherheitsniveau gefährden würde. Sie dürfen nur mit ausdrücklicher Zustimmung des TC-Inhabers und der zuständigen Behörde geändert werden.',
+    cdccl_exH: 'Beispiel A320',
+    cdccl_ex: 'Elektrische Leitungen müssen mit einem Mindestabstand von 50 mm zu Kraftstoffleitungen verlegt sein (EASA-genehmigter ALS Part 5).',
+    ali_practiceH: 'Wie erkenne ich ALI/CDCCL in der Arbeitskarte?',
+    ali_practiceT: 'Im AMM/MPD sind ALI und CDCCL gesondert gekennzeichnet – oft mit einem farblichen Header, dem Hinweis "AIRWORTHINESS LIMITATION" oder "CDCCL" sowie einer Referenz auf den ALS. Beim Pumpentausch, bei Kabelarbeiten im Tankbereich und bei Modifikationen immer zuerst den ALS konsultieren.',
+    ali_ruleH: 'Grundregel',
+    ali_ruleT: 'Du findest einen CDCCL-Eintrag in der Arbeitskarte, aber die Anweisung ist unklar? Stop. Supervisor informieren. Niemals interpretieren.',
+
+    // Screen 5
+    sc_label: 'Praxis-Szenario',
+    sc_situation: 'Du tauschst eine Kraftstoffpumpe im Flügelwurzeltank. Beim Wiedereinbau stellst du fest: Die Bonding-Strap zur Pumpenhalterung sitzt nicht mehr am ursprünglichen Befestigungspunkt – ein Nachbarmechaniker hat während deiner Arbeit etwas verschoben. Die Pumpe lässt sich trotzdem einbauen.',
+    sc_question: 'Was tust du?',
+    sc_options: [
+      { text: 'Pumpe einbauen – die Bonding-Strap kommt schon noch irgendwie an die richtige Stelle, und der Job muss fertig werden.', correct: false, feedback: 'Bonding ist ein CDCCL-Element. Eine falsch positionierte Bonding-Strap kann im Fehlerfall Funken erzeugen und damit eine Zündquelle in Tankplatznähe schaffen. "Irgendwie" ist hier keine zulässige Aussage.' },
+      { text: 'Job Card auf CDCCL-Referenzen prüfen, ALS konsultieren, exakte Position der Bonding-Strap verifizieren – erst dann fortsetzen.', correct: true, feedback: 'Genau richtig. Bonding-Straps in Tanknähe sind regelmäßig CDCCL-relevant. Vor dem Fortfahren die vorgeschriebene Position im AMM/ALS verifizieren. Wenn unklar: Supervisor.' },
+      { text: 'Arbeit sofort abbrechen und den Hangar verlassen, bis ein Supervisor da ist.', correct: false, feedback: 'Den Job zu stoppen ist der richtige Instinkt. Falsch ist das kommentarlose Verlassen: Der Tank bleibt offen, die Abweichung bleibt unsichtbar. Richtig: Tank absichern, Situation dokumentieren, dann Supervisor rufen – nicht abhauen ohne Rückmeldung.' },
+    ],
+    sc_correct: '✓ Richtig',
+    sc_wrong: '✗ Nicht ganz',
+    sc_whatNow: 'Was wäre die richtige Vorgehensweise?',
+    sc_correct_action: 'Job Card und ALS auf CDCCL-Referenz prüfen. Die vorgeschriebene Position der Bonding-Strap verifizieren. Bei Unklarheit: Supervisor informieren, Arbeit pausieren, Situation dokumentieren.',
+
+    // Screen 6
+    tank_h2: 'Sichere Tankarbeit: Confined Space, LEL und Stickstoff',
+    tank_intro: 'Ein Treibstofftank gilt regulatorisch als "permit-required confined space". Das Betreten ist nur nach einem definierten Freigabeprozess zulässig.',
+    tank_steps: [
+      { h: 'Tank entleeren und inert machen (Drain & Purge)', t: 'Kraftstoffreste entfernen, Ventilations-/Entlüftungsöffnungen kontrollieren.' },
+      { h: 'Gas-Free-Testing (LEL + O₂)', t: 'Messung mit kalibriertem Gerät: LEL < 10%, O₂ > 19,5%. Erst dann Freigabe erteilen.' },
+      { h: 'Kontinuierliche Belüftung (Push-Pull)', t: 'Während aller Arbeiten im Tank: ununterbrochene mechanische Belüftung aufrechterhalten.' },
+      { h: 'Beobachter außerhalb (Buddy-System)', t: 'Eine Person außerhalb des Tanks, die fortlaufend Kontakt hält und im Notfall Hilfe holt.' },
+      { h: 'Werkzeugkontrolle (Tool Control)', t: 'Alle Werkzeuge zählen – vor und nach dem Einstieg. FOD im Tank ist eine potenzielle Zündquelle.' },
+      { h: 'LEL-Messung alle 30 Minuten wiederholen', t: 'Bei Überschreitung sofort Tank verlassen. Wiederholte Messung dokumentieren.' },
+    ],
+    tank_n2H: 'Stickstoff-Inertisierung (NEA): Unsichtbare Gefahr',
+    tank_n2AlertH: 'Tödliche Gefahr',
+    tank_n2AlertT: 'Stickstoff ist geruchlos und farblos. Er verdrängt Sauerstoff, ohne dass es wahrnehmbar ist. Bei O₂ < 19,5% droht schnelle, schmerzlose Bewusstlosigkeit. Vor Tankarbeiten bei Flugzeugen mit NEA-System: NEA-Status prüfen, Tank spülen, O₂-Messung durchführen.',
+    tank_n2T: 'Pneumatische Werkzeuge im Tank ausschließlich mit Druckluft betreiben – niemals mit Stickstoff oder anderen Inertgasen.',
+    tank_docH: 'Aufzeichnungspflichten nach FTS-relevanter Wartung',
+    tank_docT: 'Appendix IV zu AMC5 145.A.30(e) schreibt vor, welche Nachweise zu führen sind.',
+    tank_doc_items: [
+      { icon: '📋', text: 'CDCCL-Tasks: Arbeitsauftrag mit ALS-Task-Referenz, Ergebnis und Freigabe-Signatur.' },
+      { icon: '📊', text: 'Tankzugang: Eintrittszeitpunkt, Austrittszeit, LEL-Messprotokoll (alle 30 min), Anzahl der Personen im Tank.' },
+      { icon: '🚨', text: 'Abweichungen von CDCCL- oder ALI-Vorgaben: sofort als Finding melden – keine eigenständige Interpretation.' },
+      { icon: '🎓', text: 'FTS Phase 2: Teilnahme und Prüfungsergebnis im LMS dokumentieren, Recurrent in 24 Monaten.' },
+    ],
+
+    // Screen 7 (Quiz)
+    quiz_kicker: 'Wissensüberprüfung · Phase 2',
+    quiz_h2: 'Knowledge Check',
+    quiz_sub: 'Mindestens 75% für das Zertifikat. Regulatorisch vorgeschrieben (EASA AMC).',
+    quiz_qLabel: 'Frage',
+    quiz_questions: [
+      {
+        q: 'Ein Mechaniker findet beim Pumpentausch, dass eine Bonding-Strap nach einem SB-Einbau an einer anderen Position sitzt als im AMM angegeben. Was ist die richtige Vorgehensweise?',
+        opts: ['Strap in die neue Position legen, da der SB aktueller als das AMM ist', 'Prüfen ob der SB eine CDCCL-Änderung enthält – falls ja, ALS und TC-Inhaber konsultieren', 'Pumpe einbauen und eine Abweichung im Logbuch vermerken', 'Strap komplett entfernen, da SB und AMM widersprüchlich sind'],
+        correct: 1,
+        feedbackOk: 'CDCCL-Änderungen erfordern immer die Freigabe durch den TC-Inhaber. Ein SB ersetzt diese Anforderung nicht automatisch.',
+        feedbackWrong: 'CDCCL-Elemente dürfen nicht ohne Zustimmung des TC-Inhabers verändert werden. Der SB muss auf CDCCL-Relevanz geprüft werden.'
+      },
+      {
+        q: 'Welche Aussage zum Center Wing Tank (CWT) ist korrekt?',
+        opts: ['Der CWT ist nur bei vollem Tank gefährlich, da Kerosindämpfe dann nicht entweichen können', 'Ein leerer oder teilweise gefüllter CWT ist besonders gefährlich, weil der Dampfraum ein zündfähiges Gemisch bilden kann', 'Die Klimaanlagen-Packs reduzieren die Zündgefahr, weil sie Frischluft in den Tank einleiten', 'Der CWT unterliegt anderen Vorschriften als Flügelwurzeltanks'],
+        correct: 1,
+        feedbackOk: 'Richtig. Im leeren/teilweise gefüllten CWT entsteht durch die Wärmeabstrahlung der AC-Packs ein zündfähiges Dampfgemisch. Genau hier explodierte TWA 800.',
+        feedbackWrong: 'Der leere CWT ist gefährlicher, weil das Kraftstoff-Luft-Gemisch dort in den zündfähigen Bereich gerät. Bei vollem Tank gibt es kaum Dampfraum.'
+      },
+      {
+        q: 'SFAR 88 wurde von der FAA erlassen, um welches Ziel zu erreichen?',
+        opts: ['Kraftstoffverbrauch durch bessere Tankisolierung zu reduzieren', 'Alle Musterzulassungsinhaber zur systematischen Zündquellen-Analyse ihrer Kraftstofftanks zu verpflichten', 'Einheitliche Kraftstoffqualitätsstandards für transatlantische Flüge einzuführen', 'Mindestabstände für Refueling-Operationen festzulegen'],
+        correct: 1,
+        feedbackOk: 'Genau. SFAR 88 (2001) verpflichtete OEMs zur Zündquellen-Analyse und legte damit die Basis für ALI und CDCCL.',
+        feedbackWrong: 'SFAR 88 ist eine regulatorische Antwort auf TWA 800: OEMs mussten ihre Tanks systematisch auf Zündquellen untersuchen und Maßnahmen einleiten.'
+      },
+      {
+        q: 'Welcher O₂-Wert gilt als Mindestgrenze für das sichere Betreten eines Tanks?',
+        opts: ['15,0 Vol-%', '17,5 Vol-%', '19,5 Vol-%', '21,0 Vol-%'],
+        correct: 2,
+        feedbackOk: '19,5% O₂ ist der regulatorische Mindestwert. Darunter gilt der Raum als sauerstoffarm (oxygen-deficient).',
+        feedbackWrong: 'Der Mindestwert ist 19,5% O₂. Darunter: kein Betreten, O₂-Versorgung sicherstellen, dann erneut messen.'
+      },
+      {
+        q: 'Ein LEL-Messwert im Tank zeigt 12%. Was ist die richtige Reaktion?',
+        opts: ['Lüftung erhöhen und Arbeit bis zum nächsten Messintervall fortsetzen', 'Schutzmaske aufsetzen und die Arbeit innerhalb von 30 Minuten beenden', 'Arbeit sofort unterbrechen, Tank verlassen, Lüftung anpassen – neue Freigabe vor Wiedereintritt', 'Messgerät rekalibrieren und Messung ohne Tankausstieg wiederholen'],
+        correct: 2,
+        feedbackOk: '12% LEL liegt über dem Abbruchgrenzwert von 10%. Sofortiger Ausstieg, Lüftung prüfen und anpassen, Neufreigabe (LEL < 10%, O₂ > 19,5%) vor Wiedereintritt.',
+        feedbackWrong: 'Bei LEL ≥ 10% gilt kein Aufschub: Tank sofort verlassen. Keine Maske, kein Abwarten, keine Messung von innen. Erst nach Neufreigabe wieder einsteigen.'
+      },
+      {
+        q: 'Was unterscheidet ein ALI von einem CDCCL?',
+        opts: ['ALI betrifft Tankstrukturen, CDCCL betrifft Kabelführung im Tankbereich', 'ALI und CDCCL sind unterschiedliche Bezeichnungen für dieselbe Anforderung', 'ALI legt Pflicht-Wartungsaufgaben mit vorgeschriebenem Intervall fest; CDCCL schützt Designkonfigurationen, die nicht ohne TC-Inhaber-Freigabe geändert werden dürfen', 'CDCCL-Anforderungen gelten nur für neue Muster, nicht für in Dienst befindliche Flugzeuge'],
+        correct: 2,
+        feedbackOk: 'Genau. ALI = was und wann geprüft oder getauscht werden muss. CDCCL = wie etwas konfiguriert sein muss. Beide sind Teil der Airworthiness Limitations (ALS).',
+        feedbackWrong: 'ALI schreibt Wartungsintervalle vor (was, wann, wie oft). CDCCL schützt sicherheitskritische Konfigurationsmerkmale – der Designzustand muss erhalten bleiben.'
+      },
+      {
+        q: 'Welche Aufzeichnung ist nach einer CDCCL-relevanten Tankarbeit zwingend erforderlich?',
+        opts: ['Datumsstempel im Bordbuch – der Auftrag selbst gilt als Nachweis', 'Eintrag mit ALS-Task-Referenz, Datum, Ergebnis und Freigabe-Signatur im Arbeitsauftrag', 'Aufzeichnung nur im internen QMS, nicht im Aircraft Technical Log', 'Keine gesonderte Dokumentation, wenn AMM-Vorgaben eingehalten wurden'],
+        correct: 1,
+        feedbackOk: 'Jede CDCCL-Task braucht einen rückverfolgbaren Nachweis: ALS-Referenz, Ergebnis, freigebendes Personal – im Arbeitsauftrag oder Aircraft Technical Log.',
+        feedbackWrong: 'CDCCL-Aufzeichnungen müssen rückverfolgbar sein: ALS-Referenz, Datum, Ergebnis und Freigabe-Signatur. Ein Stempel oder interner Eintrag reicht nicht.'
+      },
+      {
+        q: 'Ein Flugzeug verfügt über ein NEA-System (Nitrogen Enriched Air). Was ist vor dem Tankzugang zusätzlich zu prüfen?',
+        opts: ['Dass das NEA-System deaktiviert ist und der O₂-Gehalt im Tank > 19,5% beträgt', 'Ob ausreichend Druckluft für pneumatische Werkzeuge vorhanden ist', 'Ob das FQIS-System abgeschaltet wurde', 'Ob die Stickstoff-Versorgungsleitung am Außenanschluss getrennt wurde'],
+        correct: 0,
+        feedbackOk: 'NEA-Systeme erzeugen sauerstoffarme Atmosphären – geruchlos und tödlich. Vor Tankzugang: NEA-Status prüfen, Tank spülen, O₂-Messung. Erst dann Freigabe.',
+        feedbackWrong: 'Der kritische Zusatzschritt bei NEA-Flugzeugen: NEA-System deaktiviert? O₂ > 19,5%? Stickstoff verdrängt Sauerstoff ohne jede Wahrnehmbarkeit – das ist die Gefahr.'
+      }
+    ],
+
+    // Screen 8
+    sum_pass: 'Bestanden ✓',
+    sum_fail: 'Nicht bestanden',
+    sum_passT: 'Du erfüllst die regulatorische Anforderung (≥ 75%). Das Zertifikat kann ausgestellt werden.',
+    sum_failT: 'Für das Zertifikat sind 75% erforderlich. Kurs wiederholen, dann erneut prüfen.',
+    sum_takeH: 'Die wichtigsten Punkte',
+    sum_takes: [
+      { icon: '🔺', text: 'Leere Tanks sind gefährlicher als volle – das zündfähige Gemisch entsteht im Dampfraum.' },
+      { icon: '📋', text: 'CDCCL und ALI sind nicht verhandelbar. Abweichung = Stop + Supervisor.' },
+      { icon: '⚡', text: 'Die häufigste Zündquelle: fehlerhafte Verkabelung oder falsch positionierte Bonding-Straps.' },
+      { icon: '🛢️', text: 'Tankarbeit = Confined Space. LEL messen, O₂ sicherstellen, Belüftung nie unterbrechen.' },
+    ],
+    sum_nextH: 'Nächste Schritte',
+    sum_next: [
+      { icon: '⚡', h: 'EWIS-Training', t: 'Elektrische Verkabelung als eigenständiges Sicherheitssystem' },
+      { icon: '📄', h: 'Zertifikat', t: 'Bestanden: Teilnahme in LMS dokumentieren' },
+      { icon: '🔄', h: 'Recurrent', t: 'Wiederholung Phase 2 in 24 Monaten' },
+    ],
+  },
+
+  en: {
+    hookKicker: 'Why this training exists',
+    hookH1: '230 lives. One undetected ignition source.',
+    hookP1: 'On July 17, 1996, the center wing tank of a Boeing 747 exploded shortly after takeoff from New York. All 230 people on board were killed. The NTSB identified as probable cause an electrical arc that entered the tank through the fuel quantity indication system wiring.',
+    hookP2: 'TWA Flight 800 fundamentally changed aviation safety. Regulators FAA and EASA recognized that fuel tanks had not been systematically analyzed for ignition sources. The training you are completing now is the direct consequence of that recognition.',
+    hookStat1: 'fatalities, TWA 800',
+    hookStat2: 'year of accident',
+    hookStat3: 'tank explosions since 1959 (FAA)',
+    hookFootnote: 'Sources: NTSB Aircraft Accident Report AAR-00/03; FAA AC 120-97A; EASA Appendix IV to AMC5 145.A.30(e)',
+    obj_tagPhase1: 'Phase 1 – Awareness',
+    obj_tagPhase2: 'Phase 2 – Detailed',
+    obj_h2: 'What you will know after this course',
+    obj_intro: 'Fuel Tank Safety (FTS) has been mandatory since 2001 for all Part-145 organizations maintaining large aircraft (CS-25). This WBT covers Phase 1 (Awareness) and Phase 2 (Detailed).',
+    obj_phase1Label: 'Phase 1 – Awareness (management, QA, compliance monitoring)',
+    obj_phase2Label: 'Phase 2 – Detailed (certifying staff, planners, engineers)',
+    obj_items: [
+      { icon: '🔺', phase: 1, text: 'The fire triangle: why empty tanks are more dangerous and how the CWT differs from other tanks' },
+      { icon: '⚡', phase: 1, text: 'Why SFAR 88 was issued: ignition source analysis and TWA 800 as the regulatory turning point' },
+      { icon: '📋', phase: 2, text: 'Identifying ALI and CDCCL in work cards and responding correctly' },
+      { icon: '🛢️', phase: 2, text: 'Safe tank work: LEL measurement, confined space procedures, nitrogen hazards' },
+      { icon: '📝', phase: 2, text: 'Recording requirements for FTS-relevant maintenance' },
+    ],
+    obj_whoH: 'Who must complete this training?',
+    obj_p1H: 'Phase 1 (one-time)',
+    obj_p1T: 'Management, Compliance Monitoring, Quality – all who oversee or are responsible for FTS-relevant activities.',
+    obj_p2H: 'Phase 2 (every 24 months)',
+    obj_p2T: 'Certifying staff, planners, engineers – all who plan, perform, supervise, inspect or certify FTS-relevant maintenance.',
+    fire_h2: 'The fire triangle – and why the CWT is particularly dangerous',
+    fire_intro: 'A tank explosion requires three simultaneous factors: flammable mixture, oxygen, and an ignition source. FTS measures eliminate at least one – in practice, primarily the ignition source.',
+    fire_top: 'Ignition',
+    fire_topSub: 'source',
+    fire_left: 'Fuel',
+    fire_right: 'Oxygen',
+    fire_center: 'Explosion',
+    fire_cwt1: 'Center Wing Tank sits',
+    fire_cwt2: 'directly above AC packs (up to 177°C)',
+    fire_items: [
+      { h: 'Flammable mixture (Flammability)', t: 'Fuel vapors form an ignitable mixture in the tank – especially in the empty CWT, which is heated by the air conditioning packs beneath it.' },
+      { h: 'Oxygen', t: 'Ambient air through vent openings. Cannot be eliminated – hence focus on ignition source control and inerting.' },
+      { h: 'Ignition source', t: 'Electrical arcs, corroded connectors, inadequate wire routing, electrostatic discharge, FOD in the tank.' },
+    ],
+    fire_lelH: 'Lower Explosive Limit (LEL)',
+    fire_lelT: 'The LEL defines the minimum vapor concentration in air at which a mixture becomes ignitable. For kerosene, the flammable range is approximately 0.6–4.7% by volume. LEL measurement is mandatory before entering any tank.',
+    fire_lelAlert_h: 'Limit for tank work',
+    fire_lelAlert_t: 'If LEL ≥ 10%, work must be stopped immediately and the tank evacuated. Repeat measurement every 30 minutes.',
+    reg_h2: 'Regulatory framework: From TWA 800 to Part-145',
+    reg_intro: 'FTS regulation emerged as a direct response to TWA 800. It is now embedded in international aviation law – with specific training and maintenance obligations.',
+    reg_tl: [
+      { year: '1996', title: 'TWA Flight 800', desc: 'CWT explosion of a Boeing 747 – 230 fatalities. NTSB investigation takes 4 years.' },
+      { year: '2000', title: 'JAA INT/POL 25/12 + TGL 47', desc: 'European counterpart to the US initiative – developed in parallel. Basis for later EASA implementation.' },
+      { year: '2001', title: 'FAA SFAR 88', desc: 'Special regulation: all type certificate holders must conduct ignition source analyses. Introduction of ALI and CDCCL concepts.' },
+      { year: '2004+', title: 'CS 25.981 / EASA implementation', desc: 'Technical requirements for tank explosion protection in type certification. FAR/CS 25.981 as central certification requirement.' },
+      { year: '2009', title: 'EASA ED Decisions 2009/006/R + 007/R', desc: 'Define Phase 1 and Phase 2 as a two-tier training scheme for Part-145 organizations.' },
+      { year: 'Ongoing', title: 'EU Reg. 1321/2014 Part-145', desc: 'Appendix IV to AMC5 145.A.30(e): mandatory FTS training content. Repeat every 24 months (Phase 2).' },
+    ],
+    reg_trainH: 'Pass mark for Phase 2',
+    reg_trainT: 'The AMC explicitly requires: final examination as MCQ with a pass mark of 75%. An acceptable duration for Phase 2 is 8 hours.',
+    ali_h2: 'ALI and CDCCL: The two central concepts',
+    ali_intro: 'Both concepts emerged from SFAR 88. They are non-negotiable – overlooking or deferring them can be airworthiness-critical.',
+    ali_full: 'Airworthiness Limitation Item',
+    ali_body: 'Mandatory maintenance tasks established by the type certificate holder in the Airworthiness Limitations (ALS). They must be incorporated into the maintenance program and may neither be omitted nor deferred.',
+    ali_exH: 'Example',
+    ali_ex: 'Repetitive inspection of fuel pump connectors for corrosion and contact – interval and method defined by the OEM.',
+    cdccl_full: 'Critical Design Configuration Control Limitation',
+    cdccl_body: 'Design features whose alteration would compromise the FTS safety level. Changes may only be made with explicit approval from the TC holder and the responsible authority.',
+    cdccl_exH: 'A320 example',
+    cdccl_ex: 'Electrical wiring must be installed with a minimum 50 mm separation from fuel lines (EASA-approved ALS Part 5).',
+    ali_practiceH: 'How do I recognize ALI/CDCCL in a work card?',
+    ali_practiceT: 'ALI and CDCCL are specially marked in the AMM/MPD – often with a colored header, the note "AIRWORTHINESS LIMITATION" or "CDCCL", and a reference to the ALS. When replacing pumps, doing wire work near tanks, or performing modifications, always consult the ALS first.',
+    ali_ruleH: 'Ground rule',
+    ali_ruleT: 'You find a CDCCL entry in the work card but the instruction is unclear? Stop. Inform supervisor. Never interpret.',
+    sc_label: 'Practical scenario',
+    sc_situation: 'You are replacing a fuel pump in the wing root tank. During reassembly you notice: the bonding strap to the pump mounting is no longer at its original attachment point – a colleague moved something during your work. The pump can still be installed.',
+    sc_question: 'What do you do?',
+    sc_options: [
+      { text: 'Install the pump – the bonding strap will sit somewhere close enough, and the job needs to be finished.', correct: false, feedback: 'Bonding is a CDCCL element. An incorrectly positioned bonding strap can generate sparks in a fault condition, creating an ignition source near the tank. "Close enough" is not acceptable here.' },
+      { text: 'Check the work card for CDCCL references, consult the ALS, verify the exact bonding strap position – then proceed.', correct: true, feedback: 'Correct. Bonding straps near tanks are frequently CDCCL-relevant. Verify the required position in the AMM/ALS before continuing. If unclear: supervisor.' },
+      { text: 'Stop work immediately and leave the hangar until a supervisor arrives.', correct: false, feedback: 'Stopping the job is the right instinct. The problem is leaving without reporting: the tank stays open and the deviation stays invisible. Correct: secure the tank, document the situation, then call the supervisor – do not leave without notifying.' },
+    ],
+    sc_correct: '✓ Correct',
+    sc_wrong: '✗ Not quite',
+    sc_whatNow: 'What would be the correct approach?',
+    sc_correct_action: 'Check work card and ALS for CDCCL reference. Verify the required bonding strap position. If unclear: inform supervisor, pause work, document the situation.',
+    tank_h2: 'Safe tank work: Confined space, LEL and nitrogen',
+    tank_intro: 'A fuel tank is classified as a "permit-required confined space". Entry is only permitted after a defined authorization process.',
+    tank_steps: [
+      { h: 'Drain and purge', t: 'Remove fuel residues, verify ventilation/vent openings.' },
+      { h: 'Gas-free testing (LEL + O₂)', t: 'Measurement with calibrated instrument: LEL < 10%, O₂ > 19.5%. Only then issue entry permit.' },
+      { h: 'Continuous ventilation (push-pull)', t: 'During all tank work: maintain uninterrupted mechanical ventilation.' },
+      { h: 'Attendant outside (buddy system)', t: 'One person outside the tank maintaining continuous contact and able to summon help in an emergency.' },
+      { h: 'Tool control', t: 'Count all tools – before and after entry. FOD in the tank is a potential ignition source.' },
+      { h: 'Repeat LEL measurement every 30 minutes', t: 'If limit exceeded, evacuate immediately. Document all measurements.' },
+    ],
+    tank_n2H: 'Nitrogen inerting (NEA): The invisible hazard',
+    tank_n2AlertH: 'Lethal hazard',
+    tank_n2AlertT: 'Nitrogen is odorless and colorless. It displaces oxygen without any perceptible warning. At O₂ < 19.5%, rapid, painless loss of consciousness is possible. Before working on aircraft with NEA systems: check NEA status, purge tank, measure O₂.',
+    tank_n2T: 'Pneumatic tools inside tanks must only be operated with compressed air – never with nitrogen or other inert gases.',
+    tank_docH: 'Documentation requirements after FTS-relevant maintenance',
+    tank_docT: 'Appendix IV to AMC5 145.A.30(e) specifies which records must be kept.',
+    tank_doc_items: [
+      { icon: '📋', text: 'CDCCL tasks: work order with ALS task reference, result, and release signature.' },
+      { icon: '📊', text: 'Tank entry: entry time, exit time, LEL measurement log (every 30 min), number of persons in tank.' },
+      { icon: '🚨', text: 'Deviations from CDCCL or ALI requirements: report immediately as a finding – no independent interpretation.' },
+      { icon: '🎓', text: 'FTS Phase 2 training: document attendance and test result in LMS; recurrent every 24 months.' },
+    ],
+    quiz_kicker: 'Knowledge check · Phase 2',
+    quiz_h2: 'Knowledge Check',
+    quiz_sub: 'Minimum 75% required for certification. Regulatory requirement (EASA AMC).',
+    quiz_qLabel: 'Question',
+    quiz_questions: [
+      {
+        q: 'A mechanic finds that a bonding strap is at a different position than specified in the AMM after a service bulletin was incorporated. What is the correct procedure?',
+        opts: ['Reposition the strap as the SB is more current than the AMM', 'Check whether the SB contains a CDCCL change – if so, consult the ALS and TC holder', 'Install the pump and log a deviation in the logbook', 'Remove the strap entirely as SB and AMM are contradictory'],
+        correct: 1,
+        feedbackOk: 'CDCCL changes always require approval from the TC holder. A service bulletin does not automatically replace that requirement.',
+        feedbackWrong: 'CDCCL elements may not be changed without TC holder approval. The SB must be checked for CDCCL relevance.'
+      },
+      {
+        q: 'Which statement about the center wing tank (CWT) is correct?',
+        opts: ['The CWT is only dangerous when full, as fuel vapors cannot escape', 'An empty or partially filled CWT is especially dangerous because the vapor space forms an ignitable mixture', 'The AC packs reduce ignition risk by introducing fresh air into the tank', 'The CWT is governed by different regulations than wing tanks'],
+        correct: 1,
+        feedbackOk: 'Correct. In the empty/partially filled CWT, heat from the AC packs creates an ignitable vapor mixture. This is exactly what happened in TWA 800.',
+        feedbackWrong: 'The empty CWT is more dangerous because the fuel-air mixture enters the flammable range. A full tank leaves little vapor space.'
+      },
+      {
+        q: 'SFAR 88 was issued by the FAA to achieve which objective?',
+        opts: ['Reduce fuel consumption through better tank insulation', 'Require all type certificate holders to conduct systematic ignition source analyses of their fuel tanks', 'Introduce uniform fuel quality standards for transatlantic flights', 'Define minimum separation distances for refueling operations'],
+        correct: 1,
+        feedbackOk: 'Correct. SFAR 88 (2001) mandated OEMs to analyze tanks for ignition sources and laid the groundwork for ALI and CDCCL.',
+        feedbackWrong: 'SFAR 88 was a regulatory response to TWA 800: OEMs had to systematically investigate their tanks for ignition sources and implement corrective measures.'
+      },
+      {
+        q: 'What O₂ level is the minimum threshold for safely entering a tank?',
+        opts: ['15.0% vol', '17.5% vol', '19.5% vol', '21.0% vol'],
+        correct: 2,
+        feedbackOk: '19.5% O₂ is the regulatory minimum. Below this, the space is classified as oxygen-deficient.',
+        feedbackWrong: 'The minimum is 19.5% O₂. Below that: no entry, restore O₂ supply, then re-measure.'
+      },
+      {
+        q: 'An LEL reading inside the tank shows 12%. What is the correct response?',
+        opts: ['Increase ventilation and continue work until the next measurement interval', 'Put on a respirator and finish the work within 30 minutes', 'Stop work immediately, exit the tank, adjust ventilation – new clearance required before re-entry', 'Recalibrate the meter and repeat the measurement without leaving the tank'],
+        correct: 2,
+        feedbackOk: '12% LEL exceeds the 10% abort threshold. Immediate exit, adjust ventilation, then obtain new clearance (LEL < 10%, O₂ > 19.5%) before re-entry.',
+        feedbackWrong: 'At LEL ≥ 10% there is no delay: exit the tank immediately. No respirator, no waiting, no measurement from inside. Re-entry only after new clearance.'
+      },
+      {
+        q: 'What is the difference between an ALI and a CDCCL?',
+        opts: ['ALI covers tank structures; CDCCL covers wire routing near tanks', 'ALI and CDCCL are different names for the same requirement', 'ALI defines mandatory maintenance tasks with prescribed intervals; CDCCL protects design configurations that must not be changed without TC holder approval', 'CDCCL requirements apply only to new type designs, not aircraft already in service'],
+        correct: 2,
+        feedbackOk: 'Correct. ALI = what must be inspected or replaced, and when. CDCCL = how something must be configured. Both are part of the Airworthiness Limitations (ALS).',
+        feedbackWrong: 'ALI prescribes maintenance intervals (what, when, how often). CDCCL protects safety-critical configuration features – the design state must be preserved.'
+      },
+      {
+        q: 'Which record is mandatory after completing a CDCCL-relevant tank task?',
+        opts: ['Date stamp in the logbook – the work order itself serves as evidence', 'Entry with ALS task reference, date, result, and release signature in the work order', 'Record only in the internal QMS, not in the Aircraft Technical Log', 'No separate documentation if AMM requirements were followed'],
+        correct: 1,
+        feedbackOk: 'Every CDCCL task requires a traceable record: ALS reference, result, releasing personnel – in the work order or Aircraft Technical Log.',
+        feedbackWrong: 'CDCCL records must be traceable: ALS reference, date, result, and release signature. A stamp or internal entry is not sufficient.'
+      },
+      {
+        q: 'An aircraft has a NEA system (Nitrogen Enriched Air). What additional check is required before tank entry?',
+        opts: ['That the NEA system is deactivated and the O₂ level in the tank is > 19.5%', 'Whether sufficient compressed air is available for pneumatic tools', 'Whether the FQIS system has been switched off', 'Whether the nitrogen supply line has been disconnected at the external connection'],
+        correct: 0,
+        feedbackOk: 'NEA systems create oxygen-depleted atmospheres – odorless and fatal. Before tank entry: check NEA status, purge tank, measure O₂. Only then issue clearance.',
+        feedbackWrong: 'The critical additional step for NEA aircraft: NEA system deactivated? O₂ > 19.5%? Nitrogen displaces oxygen without any perceptible warning – that is the hazard.'
+      }
+    ],
+    sum_pass: 'Passed ✓',
+    sum_fail: 'Not passed',
+    sum_passT: 'You meet the regulatory requirement (≥ 75%). The certificate can be issued.',
+    sum_failT: '75% is required for certification. Repeat the course, then re-attempt the assessment.',
+    sum_takeH: 'Key takeaways',
+    sum_takes: [
+      { icon: '🔺', text: 'Empty tanks are more dangerous than full ones – the ignitable mixture forms in the vapor space.' },
+      { icon: '📋', text: 'CDCCL and ALI are non-negotiable. Deviation = Stop + Supervisor.' },
+      { icon: '⚡', text: 'The most common ignition source: faulty wiring or incorrectly positioned bonding straps.' },
+      { icon: '🛢️', text: 'Tank work = confined space. Measure LEL, secure O₂, never interrupt ventilation.' },
+    ],
+    sum_nextH: 'Next steps',
+    sum_next: [
+      { icon: '⚡', h: 'EWIS Training', t: 'Electrical wiring as an independent safety system' },
+      { icon: '📄', h: 'Certificate', t: 'Passed: document attendance in LMS' },
+      { icon: '🔄', h: 'Recurrent', t: 'Repeat Phase 2 in 24 months' },
+    ],
+  }
+};
+
+function toggleLang() {
+  lang = lang === 'de' ? 'en' : 'de';
+  document.getElementById('lang-btn').textContent = T[lang].langSwitch;
+  renderHeader();
+  renderScreen();
+}
+
+function renderHeader() {
+  const t = T[lang];
+  document.getElementById('hdr-label').textContent = t.hdrLabel;
+  document.getElementById('hdr-title').textContent = t.hdrTitle;
+  document.getElementById('hdr-phase').textContent = t.phase;
+  document.getElementById('btn-back-label').textContent = t.back;
+  document.getElementById('btn-next-label').textContent = cur === SCREENS.length - 1 ? t.restart : t.next;
+  document.getElementById('screen-counter').textContent = t.screenOf(cur + 1, SCREENS.length);
+  document.getElementById('prog-label').textContent = t.progLabel(cur + 1, SCREENS.length);
+  document.getElementById('prog-fill').style.width = ((cur + 1) / SCREENS.length * 100) + '%';
+}
+
+function renderScreen() {
+  const c = CONTENT[lang];
+  document.getElementById('screen-container').innerHTML = SCREENS[cur](c);
+}
+
+function navigate(dir) {
+  if (dir === 1 && cur === SCREENS.length - 1) {
+    cur = 0; scenarioChosen = null; quizState = {};
+  } else {
+    cur = Math.max(0, Math.min(SCREENS.length - 1, cur + dir));
+  }
+  window.scrollTo(0, 0);
+  renderHeader();
+  renderScreen();
+  document.getElementById('btn-back').style.visibility = cur === 0 ? 'hidden' : 'visible';
+  const btnNext = document.getElementById('btn-next');
+  if (cur === 5 && scenarioChosen === null) {
+    btnNext.disabled = true;
+  } else {
+    btnNext.disabled = false;
+  }
+}
+
+function chooseScenario(idx, correct) {
+  if (scenarioChosen !== null) return;
+  scenarioChosen = idx;
+  const c = CONTENT[lang];
+  document.getElementById('screen-container').innerHTML = SCREENS[5](c);
+  if (!correct) {
+    document.getElementById('sub-sc').classList.add('show');
+  }
+  document.getElementById('btn-next').disabled = false;
+}
+
+function answerQuiz(qi, oi, correct) {
+  if (quizState[qi] !== undefined) return;
+  quizState[qi] = oi;
+  renderScreen();
+  const allAnswered = CONTENT[lang].quiz_questions.every((_, i) => quizState[i] !== undefined);
+  document.getElementById('btn-next').disabled = !allAnswered;
+}
+
+// Init
+renderHeader();
+renderScreen();
+document.getElementById('btn-back').style.visibility = 'hidden';
+</script>
+</body>
+</html>
